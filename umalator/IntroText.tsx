@@ -74,6 +74,11 @@ export function IntroText(props) {
 						<summary>2026-12-23</summary>
 						<ul>
 							<li>
+								Added 257 skills to the Global data, most of them evolved
+								skills. Added skills don't have cooldown data yet, so each
+								activates at most once per race.
+							</li>
+							<li>
 								Fixed: <strong>Trick (Front)</strong>,{' '}
 								<strong>Trick (Rear)</strong> and{' '}
 								<strong>Tantalizing Trick</strong> no longer stop the simulation
