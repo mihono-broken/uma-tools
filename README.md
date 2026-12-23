@@ -2,7 +2,9 @@
 
 A browser-based race simulator and toolset for **Uma Musume: Pretty Derby**. The headline app, Umalator, runs Monte Carlo race simulations comparing two umas (stats + skills) on a chosen course and reports the resulting length (バ身/basinn) gain — plus a skill-activation chart, an HP/spurt chart, and course-comparison tooling.
 
-This is a fork of [`alpha123/uma-tools`](https://github.com/alpha123/uma-tools) — the original Umalator, and the original source of this codebase — with several simulation-accuracy fixes and features layered on top.
+This copy is a fork of [`mackoz/uma-tools`](https://github.com/mackoz/uma-tools), which did most of the work described here. [See what this fork changes](https://github.com/mackoz/uma-tools/compare/master...mihono-broken:uma-tools:master).
+
+mackoz's version is itself a fork of [`alpha123/uma-tools`](https://github.com/alpha123/uma-tools) — the original Umalator, and the original source of this codebase — with several simulation-accuracy fixes and features layered on top.
 
 Everything runs client-side: no backend, no build-time API calls, no server-rendered anything. It's a set of static Preact apps bundled with esbuild.
 
@@ -25,7 +27,7 @@ Bundles for the five maintained build targets aren't committed to git — GitHub
 
 | Path | What it is |
 |---|---|
-| `uma-skill-tools/` | The simulation engine — race physics, skill-condition parsing, Monte Carlo sampling. No UI dependencies; also used by CLI tools and tests. A git submodule ([`mackoz/uma-skill-tools`](https://github.com/mackoz/uma-skill-tools)) — `git submodule update --init` after cloning. |
+| `uma-skill-tools/` | The simulation engine — race physics, skill-condition parsing, Monte Carlo sampling. No UI dependencies; also used by CLI tools and tests. A git submodule ([`mihono-broken/uma-skill-tools`](https://github.com/mihono-broken/uma-skill-tools), forked from `mackoz/uma-skill-tools`) — `git submodule update --init` after cloning. |
 | `umalator-global/` | **Primary app.** Global/EN race comparison simulator. Builds from `umalator/`'s source against Global game data. |
 | `umalator/` | JP version of the same app; also the shared source both `umalator/` and `umalator-global/` build from. |
 | `skill-visualizer/`, `skill-visualizer-global/` | Standalone tool: visualize where a skill's activation regions fall on a course, without running a full comparison. |
