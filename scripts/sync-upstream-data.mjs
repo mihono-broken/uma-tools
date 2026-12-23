@@ -157,6 +157,25 @@ function toForkSkillData(entry) {
 	};
 }
 
+// Upstream's skill_meta.json has no `groupRate` (the skill's rung on its upgrade ladder,
+// which the SP optimizer needs), and its Global file doesn't group evolved skills with the
+// skill they evolve from. Skill ids are shared between regions, so take both from our own
+// JP skill_meta.json, which is generated from master.mdb.
+const EVOLVED_RARITY = 6;
+function fillFromJpSkillMeta(jpMeta, skillData) {
+	return (id, entry) => {
+		const jp = jpMeta[id];
+		if (!jp) {
+			console.warn(
+				`  WARNING: new skill ${id} is not in the JP skill_meta.json -- added without a groupRate`,
+			);
+			return;
+		}
+		entry.groupRate = jp.groupRate;
+		if (skillData[id]?.rarity === EVOLVED_RARITY) entry.groupId = jp.groupId;
+	};
+}
+
 function warnPreScaled(id, entry) {
 	const codes = entry.alternatives
 		.flatMap((alt) => alt.effects.map((ef) => ef.valueUsage))
@@ -316,7 +335,14 @@ function main() {
 		'Global skill_meta',
 		'umalator-global/skill_meta.json',
 		readJSON(path.join(upstreamRoot, 'umalator-global/skill_meta.json')),
-		{ transform: (v) => stripDeep(v, SKILL_META_DROP) },
+		{
+			transform: (v) => stripDeep(v, SKILL_META_DROP),
+			compareStrip: (v) => stripDeep(v, new Set(['groupRate'])),
+			onAdd: fillFromJpSkillMeta(
+				readJSON(path.join(forkRoot, 'skill_meta.json')),
+				readJSON(path.join(upstreamRoot, 'umalator-global/skill_data.json')),
+			),
+		},
 	);
 	syncSimple(
 		'Global skill_data',
