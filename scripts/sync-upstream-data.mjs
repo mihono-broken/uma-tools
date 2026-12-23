@@ -123,50 +123,48 @@ function stripDeep(v, dropKeys) {
 // from schema alone.
 const SKILL_META_DROP = new Set(['score']);
 // ANCHOR: skill-data-drop-set
-const SKILL_DATA_DROP = new Set([
-	'tags',
-	'wisdomCheck',
-	'durationScaling',
-	'scaling',
-]);
-// Mirror case of SKILL_DATA_DROP above: fields the *fork* computes (per-effect
-// `valueUsage`, added by HP-6/make_skill_data.pl's `ability_value_usage_*` columns;
-// per-alternative `timeUsage`, added by SKL-7/make_skill_data.pl's duration-scaling
-// column) that upstream's own alpha123-derived skill_data.json will never carry, since
-// neither is cut from the same master.mdb columns. Left in SKILL_DATA_DROP's
-// upstream-side stripDeep() call either would be a no-op (upstream never has the key
-// to begin with); what actually needs it stripped, before comparing, is the *fork's*
-// side of a shared key — otherwise every shared skill compares an object with
-// `valueUsage`/`timeUsage` against one without and is reported diverged, which is
-// exactly the 100%-false-positive bug this set exists to prevent for SKILL_DATA_DROP's
-// own fields.
-const SKILL_DATA_FORK_ONLY = new Set(['valueUsage', 'timeUsage']);
+const SKILL_DATA_DROP = new Set(['tags', 'wisdomCheck']);
+// Mirror case: fields the *fork* computes that upstream never carries, stripped from the
+// fork's side before comparing. A skill ported from upstream therefore has no `cooldown`
+// and only ever activates once until the real pipeline is run.
+const SKILL_DATA_FORK_ONLY = new Set(['cooldown']);
 
-// For a skill_data.json entry newly ADDED from upstream (a skill upstream has that
-// this fork doesn't yet): every effect object in every alternative needs a
-// `valueUsage` key of its own, and every alternative itself needs a `timeUsage` key,
-// so the file stays shape-consistent with every generator-produced entry around it
-// (Task 3's make_skill_data.pl always emits valueUsage; SKL-7's always emits
-// timeUsage). Upstream has no way to tell us the real ability_value_usage or
-// duration-scaling value, so this assumes the safest default for each: 1 ("Direct"
-// per RaceSolver.ts's SkillEffect/ScalingContext comments), meaning the value/duration
-// is used as-is with no roll applied. That's also exactly the behavior a *missing*
-// valueUsage/timeUsage already gets from RaceSolver.ts's scaling helpers (they only
-// special-case specific non-1 codes, passing everything else through unscaled) — so
-// this only makes the shape self-consistent, it doesn't change what the engine
-// actually does with the ported skill versus leaving the field out.
-function addDefaultValueUsage(entry) {
-	if (!entry || !Array.isArray(entry.alternatives)) return entry;
+// Codes make_skill_data.pl handles by multiplying the modifier by 1.2 up front (its
+// scaleModifier() skill list) instead of leaving them to ValueScaling.ts.
+const PRE_SCALED_USAGES = new Set([3, 4, 5, 6, 7, 10, 12, 24]);
+
+// Upstream stores the same master.mdb columns under different names: `scaling` is our
+// per-effect `valueUsage` (ability_value_usage_*), `durationScaling` our per-alternative
+// `timeUsage` (ability_time_usage_*). Rename rather than drop them -- defaulting to 1
+// silently turns a scaled skill into an unscaled one. Older upstream data has neither
+// field, in which case 1 ("Direct", no scaling) is the only answer available. Keys are
+// written in sorted order to match the generator's canonical JSON.
+function toForkSkillData(entry) {
+	const { alternatives, ...rest } = stripDeep(entry, SKILL_DATA_DROP);
 	return {
-		...entry,
-		alternatives: entry.alternatives.map((alt) => ({
-			...alt,
-			timeUsage: 'timeUsage' in alt ? alt.timeUsage : 1,
-			effects: (alt.effects || []).map((ef) =>
-				'valueUsage' in ef ? ef : { ...ef, valueUsage: 1 },
-			),
-		})),
+		alternatives: alternatives.map(
+			({ durationScaling = 1, effects, precondition, ...alt }) => ({
+				...alt,
+				effects: effects.map(({ scaling = 1, ...ef }) => ({
+					...ef,
+					valueUsage: scaling,
+				})),
+				precondition,
+				timeUsage: durationScaling,
+			}),
+		),
+		...rest,
 	};
+}
+
+function warnPreScaled(id, entry) {
+	const codes = entry.alternatives
+		.flatMap((alt) => alt.effects.map((ef) => ef.valueUsage))
+		.filter((code) => PRE_SCALED_USAGES.has(code));
+	if (codes.length)
+		console.warn(
+			`  WARNING: new skill ${id} has value usage ${codes.join(', ')}, which make_skill_data.pl pre-multiplies by 1.2 -- its ported modifiers are the unscaled ones`,
+		);
 }
 
 let totalAdded = 0;
@@ -176,11 +174,7 @@ function syncSimple(
 	label,
 	forkRel,
 	upstreamObj,
-	{
-		transform = (x) => x,
-		compareStrip = (x) => x,
-		addTransform = (x) => x,
-	} = {},
+	{ transform = (x) => x, compareStrip = (x) => x, onAdd = () => {} } = {},
 ) {
 	const forkPath = path.join(forkRoot, forkRel);
 	const fork = readJSON(forkPath);
@@ -190,7 +184,8 @@ function syncSimple(
 		const transformed = transform(v);
 		if (!(k in fork)) {
 			added.push(k);
-			if (!dryRun) fork[k] = addTransform(transformed);
+			onAdd(k, transformed);
+			if (!dryRun) fork[k] = transformed;
 		} else if (
 			JSON.stringify(compareStrip(fork[k])) !== JSON.stringify(transformed)
 		) {
@@ -328,9 +323,9 @@ function main() {
 		'uma-skill-tools/data/global/skill_data.json',
 		readJSON(path.join(upstreamRoot, 'umalator-global/skill_data.json')),
 		{
-			transform: (v) => stripDeep(v, SKILL_DATA_DROP),
+			transform: toForkSkillData,
 			compareStrip: (v) => stripDeep(v, SKILL_DATA_FORK_ONLY),
-			addTransform: addDefaultValueUsage,
+			onAdd: warnPreScaled,
 		},
 	);
 	syncSimple(
@@ -371,9 +366,9 @@ function main() {
 		'uma-skill-tools/data/jp/skill_data.json',
 		readEngineJSON('data/skill_data.json'),
 		{
-			transform: (v) => stripDeep(v, SKILL_DATA_DROP),
+			transform: toForkSkillData,
 			compareStrip: (v) => stripDeep(v, SKILL_DATA_FORK_ONLY),
-			addTransform: addDefaultValueUsage,
+			onAdd: warnPreScaled,
 		},
 	);
 	syncSimple(
