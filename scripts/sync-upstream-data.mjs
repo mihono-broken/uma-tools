@@ -334,6 +334,11 @@ function main() {
 		},
 	);
 	syncSimple(
+		'Global skillnames',
+		'uma-skill-tools/data/global/skillnames.json',
+		readJSON(path.join(upstreamRoot, 'umalator-global/skillnames.json')),
+	);
+	syncSimple(
 		'Global course_data',
 		'uma-skill-tools/data/global/course_data.json',
 		readJSON(path.join(upstreamRoot, 'umalator-global/course_data.json')),
@@ -364,7 +369,7 @@ function main() {
 	syncSimple(
 		'Engine skill_data',
 		'uma-skill-tools/data/jp/skill_data.json',
-		readEngineJSON('data/jp/skill_data.json'),
+		readEngineJSON('data/skill_data.json'),
 		{
 			transform: (v) => stripDeep(v, SKILL_DATA_DROP),
 			compareStrip: (v) => stripDeep(v, SKILL_DATA_FORK_ONLY),
@@ -374,17 +379,17 @@ function main() {
 	syncSimple(
 		'Engine skillnames',
 		'uma-skill-tools/data/jp/skillnames.json',
-		readEngineJSON('data/jp/skillnames.json'),
+		readEngineJSON('data/skillnames.json'),
 	);
 	syncSimple(
 		'Engine course_data',
 		'uma-skill-tools/data/jp/course_data.json',
-		readEngineJSON('data/jp/course_data.json'),
+		readEngineJSON('data/course_data.json'),
 	);
 	syncSimple(
 		'Engine tracknames',
 		'uma-skill-tools/data/jp/tracknames.json',
-		readEngineJSON('data/jp/tracknames.json'),
+		readEngineJSON('data/tracknames.json'),
 	);
 
 	console.log(
