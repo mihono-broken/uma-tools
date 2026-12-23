@@ -1,7 +1,14 @@
 import posthog from 'posthog-js';
 
+// The PostHog project below is mackoz's. Only report from mackoz's own deployments, so a
+// build served from anywhere else doesn't send its visitors' events there.
+const telemetryEnabled =
+	CC_GLOBAL &&
+	!CC_DEBUG &&
+	/(^|\.)mackoz\.(net|github\.io)$/.test(location.hostname);
+
 export function initTelemetry() {
-	if (CC_GLOBAL && !CC_DEBUG) {
+	if (telemetryEnabled) {
 		posthog.init('phc_sbf9k9rt6YxQg23nHWUSv2Y7NFkS32F86JmA83fC9wTL', {
 			api_host: 'https://t.mackoz.net',
 			ui_host: 'https://us.posthog.com',
@@ -24,7 +31,7 @@ export function initTelemetry() {
 }
 
 export function postEvent(event, obj) {
-	if (CC_GLOBAL && !CC_DEBUG) {
+	if (telemetryEnabled) {
 		posthog.capture(event, obj);
 	}
 }
