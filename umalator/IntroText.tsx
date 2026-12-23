@@ -71,6 +71,19 @@ export function IntroText(props) {
 				<summary>Changelog</summary>
 				<ReleaseList>
 					<details class="release">
+						<summary>2026-12-23</summary>
+						<ul>
+							<li>
+								Fixed: <strong>Trick (Front)</strong>,{' '}
+								<strong>Trick (Rear)</strong> and{' '}
+								<strong>Tantalizing Trick</strong> no longer stop the simulation
+								with an error. Whether an opponent is Rushed still isn't
+								simulated: like the Frenzied skills, they activate at a random
+								point in the part of the race where Rushed can happen.
+							</li>
+						</ul>
+					</details>
+					<details class="release">
 						<summary>2026-10-28</summary>
 						<ul>
 							<li>
